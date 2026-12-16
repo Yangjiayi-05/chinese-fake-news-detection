@@ -1,4 +1,4 @@
-﻿# -*- coding: utf-8 -*-
+# -*- coding: utf-8 -*-
 """按论文表格的形式输出统计结果。
 
 把 results/、results_random/、results_time/ 下的单次结果按配置聚合，
@@ -45,7 +45,9 @@ def load_all():
                 mask=int(sig.get('use_mask', 1)), w2v=int(sig.get('use_w2v', 1)),
                 split=sig.get('split', 'group'),
                 dev=r['dev_macro_f1'], test=r['test_macro_f1'],
-                binary=r['test_f1'], acc=r['test_acc'],
+                precision=r['test_precision'], recall=r['test_recall'],
+                rumor_f1=r['test_f1'], fact_f1=r['test_fact_f1'],
+                acc=r['test_acc'],
             ))
     return rows
 
@@ -57,7 +59,9 @@ def agg(rows):
     return dict(n=len(rows),
                 dev=a('dev').mean(), test=a('test').mean(),
                 test_std=a('test').std(ddof=1) if len(rows) > 1 else 0.0,
-                binary=a('binary').mean(), acc=a('acc').mean())
+                precision=a('precision').mean(), recall=a('recall').mean(),
+                rumor_f1=a('rumor_f1').mean(), fact_f1=a('fact_f1').mean(),
+                acc=a('acc').mean())
 
 
 def line(label, s, ref=None):
@@ -67,12 +71,14 @@ def line(label, s, ref=None):
     if ref is not None:
         delta = f'{s["test"] - ref:+.4f}'
     return (f'{label:<24}{s["n"]:>3}{"":<2}{s["dev"]:.4f}{"":<4}'
-            f'{s["test"]:.4f} ± {s["test_std"]:.4f}{"":<3}{s["binary"]:.4f}'
-            f'{"":<3}{s["acc"]:.4f}{"":<3}{delta}')
+            f'{s["test"]:.4f} ± {s["test_std"]:.4f}{"":<3}'
+            f'{s["precision"]:.4f}{"":<3}{s["recall"]:.4f}{"":<3}'
+            f'{s["rumor_f1"]:.4f}{"":<3}{s["fact_f1"]:.4f}{"":<3}'
+            f'{s["acc"]:.4f}{"":<3}{delta}')
 
 
 HEAD = (f'{"配置":<24}{"n":>3}{"":<2}{"dev":<8}{"test Macro-F1":<20}'
-        f'{"binary":<9}{"acc":<9}相对基准')
+        f'{"P":<8}{"R":<8}{"rumorF1":<10}{"factF1":<9}{"acc":<9}相对基准')
 
 
 def pick(rows, **cond):

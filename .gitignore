@@ -1,4 +1,4 @@
-﻿# Python
+# Python
 __pycache__/
 *.py[cod]
 .ipynb_checkpoints/
@@ -32,3 +32,12 @@ checkpoints/*
 
 # 本机专属文件（含绝对路径，不随仓库同步）
 本机运行手册.md
+论文实验对照.md
+logs_random/
+logs_time/
+results_random/
+results_time/
+
+# 论文绘图脚本：仅本地使用，不随仓库上传（需要时用 git add -f 强制加入）
+scripts/plot_thesis.py
+scripts/plot_data.py
