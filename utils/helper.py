@@ -7,6 +7,8 @@ import torch
 from sklearn.metrics import accuracy_score, precision_recall_fscore_support
 from torch.utils.data import DataLoader, Dataset
 
+import config
+
 
 class TextDataset(Dataset):
     """把预处理好的 {'X': [[idx...]], 'y': [...]} 包装成 Dataset。"""
@@ -57,9 +59,10 @@ def train_epoch(model, data_loader, optimizer, criterion, device, clip=5.0,
 
 
 def evaluate(model, data_loader, criterion, device, return_probs=False):
-    """返回 (loss, acc, precision, recall, f1, macro_f1, labels, preds[, probs])。
+    """返回 (loss, acc, precision, recall, f1, macro_f1, fact_f1, labels, preds[, probs])。
 
-    macro_f1 才是论文的主指标；f1 是正类（事实）的二分类 F1，仅作参考。
+    precision / recall / f1 为谣言类（正类）指标；fact_f1 为事实类 F1。
+    macro_f1 为两类宏平均。
     probs 是判定为"事实"的概率，用于后续三档预警的阈值搜索。
     """
     model.eval()
@@ -79,11 +82,14 @@ def evaluate(model, data_loader, criterion, device, return_probs=False):
     avg_loss = total_loss / len(data_loader)
     acc = accuracy_score(all_labels, all_preds)
     precision, recall, f1, _ = precision_recall_fscore_support(
-        all_labels, all_preds, average='binary')
+        all_labels, all_preds, average='binary', pos_label=config.POS_LABEL)
     _, _, macro_f1, _ = precision_recall_fscore_support(
         all_labels, all_preds, average='macro')
+    _, _, fact_f1, _ = precision_recall_fscore_support(
+        all_labels, all_preds, average='binary', pos_label=config.LABEL_MAP['事实'])
 
     if return_probs:
-        return (avg_loss, acc, precision, recall, f1, macro_f1,
+        return (avg_loss, acc, precision, recall, f1, macro_f1, fact_f1,
                 all_labels, all_preds, all_probs)
-    return avg_loss, acc, precision, recall, f1, macro_f1, all_labels, all_preds
+    return (avg_loss, acc, precision, recall, f1, macro_f1, fact_f1,
+            all_labels, all_preds)

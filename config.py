@@ -1,4 +1,4 @@
-﻿# -*- coding: utf-8 -*-
+# -*- coding: utf-8 -*-
 """全局配置：路径、序列长度、超参、阈值、随机种子，全项目只在这里定义一次。"""
 import glob
 import os
@@ -77,6 +77,7 @@ def ensure_dir(path):
 MAX_LEN = 256
 NUM_CLASSES = 2
 LABEL_MAP = {'谣言': 0, '事实': 1}
+POS_LABEL = LABEL_MAP['谣言']  # 以谣言为正类
 
 # ==================== 实验协议 ====================
 SEEDS = [42, 123, 2024]

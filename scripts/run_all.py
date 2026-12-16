@@ -1,4 +1,4 @@
-﻿# -*- coding: utf-8 -*-
+# -*- coding: utf-8 -*-
 """批量实验：全因子探索 + 主实验 + 消融 + 分组对照。
 
 设计说明
@@ -39,8 +39,9 @@ CORE = 'bilstm_attention'
 
 # 逐次结果 csv 的固定列：与单次结果 json 的字段对应
 DETAIL_FIELDS = ['tag', 'model', 'seed', 'reg', 'use_cw', 'use_w2v', 'use_mask',
-                 'best_epoch', 'dev_macro_f1', 'test_acc', 'test_precision',
-                 'test_recall', 'test_f1', 'test_macro_f1', 'label']
+                 'best_epoch', 'dev_macro_f1', 'dev_fact_f1', 'test_acc',
+                 'test_precision', 'test_recall', 'test_f1', 'test_fact_f1',
+                 'test_macro_f1', 'label']
 
 
 def base_kwargs():
@@ -129,7 +130,10 @@ def summarize(rows):
             macro_std=float(vals.std(ddof=1)) if len(vals) > 1 else 0.0,
             dev_mean=float(devs.mean()),
             dev_std=float(devs.std(ddof=1)) if len(devs) > 1 else 0.0,
-            binary_mean=float(np.mean([r['test_f1'] for r in sub])),
+            precision_mean=float(np.mean([r['test_precision'] for r in sub])),
+            recall_mean=float(np.mean([r['test_recall'] for r in sub])),
+            rumor_f1_mean=float(np.mean([r['test_f1'] for r in sub])),
+            fact_f1_mean=float(np.mean([r['test_fact_f1'] for r in sub])),
             acc_mean=float(np.mean([r['test_acc'] for r in sub])),
         )
     return stats
@@ -139,12 +143,15 @@ def write_summary(path, stats):
     with open(path, 'w', newline='', encoding='utf-8-sig') as f:
         w = csv.writer(f)
         w.writerow(['label', 'n', 'dev_macro_f1_mean', 'dev_macro_f1_std',
-                    'macro_f1_mean', 'macro_f1_std', 'binary_f1_mean', 'acc_mean'])
+                    'macro_f1_mean', 'macro_f1_std', 'precision_mean',
+                    'recall_mean', 'rumor_f1_mean', 'fact_f1_mean', 'acc_mean'])
         for lab, s in sorted(stats.items(), key=lambda kv: -kv[1]['macro_mean']):
             w.writerow([lab, s['n'],
                         f"{s['dev_mean']:.4f}", f"{s['dev_std']:.4f}",
                         f"{s['macro_mean']:.4f}", f"{s['macro_std']:.4f}",
-                        f"{s['binary_mean']:.4f}", f"{s['acc_mean']:.4f}"])
+                        f"{s['precision_mean']:.4f}", f"{s['recall_mean']:.4f}",
+                        f"{s['rumor_f1_mean']:.4f}", f"{s['fact_f1_mean']:.4f}",
+                        f"{s['acc_mean']:.4f}"])
 
 
 def main():
@@ -205,11 +212,13 @@ def main():
     print(f'分组 {args.group} 结果（按测试集 Macro-F1 排序）')
     print('-' * 92)
     print(f'{"配置":<30}{"n":>3}   {"dev":<8}{"test Macro-F1":<20}'
-          f'{"binary":<9}{"acc":<8}')
+          f'{"P":<8}{"R":<8}{"rumor F1":<10}{"fact F1":<9}{"acc":<8}')
     for lab, s in sorted(stats.items(), key=lambda kv: -kv[1]['macro_mean']):
         print(f'{lab:<30}{s["n"]:>3}   {s["dev_mean"]:.4f}  '
               f'{s["macro_mean"]:.4f} ± {s["macro_std"]:.4f}   '
-              f'{s["binary_mean"]:.4f}   {s["acc_mean"]:.4f}')
+              f'{s["precision_mean"]:.4f}  {s["recall_mean"]:.4f}  '
+              f'{s["rumor_f1_mean"]:.4f}    {s["fact_f1_mean"]:.4f}   '
+              f'{s["acc_mean"]:.4f}')
     print('=' * 92)
 
 

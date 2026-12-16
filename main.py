@@ -1,4 +1,4 @@
-﻿# -*- coding: utf-8 -*-
+# -*- coding: utf-8 -*-
 """单次训练：一个模型配一个种子。
 
 与旧版的关键区别是"选模型依据"——早停和最优权重都按验证集 Macro-F1 判定，
@@ -246,7 +246,7 @@ def run(model_name, seed, reg='A', use_cw=None, use_w2v=True,
             train_loss, train_acc = train_epoch(
                 model, train_loader, optimizer, criterion, DEVICE,
                 word_dropout=config.WORD_DROPOUT)
-            dev_loss, dev_acc, dev_p, dev_r, dev_f1, dev_macro, _, _ = evaluate(
+            dev_loss, dev_acc, dev_p, dev_r, dev_f1, dev_macro, _, _, _ = evaluate(
                 model, dev_loader, criterion, DEVICE)
 
             if dev_macro > best_macro + config.MIN_DELTA:
@@ -274,15 +274,15 @@ def run(model_name, seed, reg='A', use_cw=None, use_w2v=True,
 
         # 回到最优权重再导出概率，保证阈值搜索用的是最优模型的输出
         model.load_state_dict(torch.load(save_path, map_location=DEVICE))
-        _, d_acc, d_p, d_r, d_f1, d_macro, dev_y, _, dev_prob = evaluate(
+        _, d_acc, d_p, d_r, d_f1, d_macro, d_fact_f1, dev_y, _, dev_prob = evaluate(
             model, dev_loader, criterion, DEVICE, return_probs=True)
-        _, t_acc, t_p, t_r, t_f1, t_macro, test_y, test_pred, test_prob = evaluate(
+        _, t_acc, t_p, t_r, t_f1, t_macro, t_fact_f1, test_y, test_pred, test_prob = evaluate(
             model, test_loader, criterion, DEVICE, return_probs=True)
 
         log(f'验证集 Acc {d_acc:.4f} P {d_p:.4f} R {d_r:.4f} '
-            f'F1 {d_f1:.4f} Macro-F1 {d_macro:.4f}')
+            f'F1 {d_f1:.4f} Macro-F1 {d_macro:.4f} Fact-F1 {d_fact_f1:.4f}')
         log(f'测试集 Acc {t_acc:.4f} P {t_p:.4f} R {t_r:.4f} '
-            f'F1 {t_f1:.4f} Macro-F1 {t_macro:.4f}')
+            f'F1 {t_f1:.4f} Macro-F1 {t_macro:.4f} Fact-F1 {t_fact_f1:.4f}')
         log(classification_report(test_y, test_pred, digits=4))
 
         for name, arr in [
@@ -298,10 +298,12 @@ def run(model_name, seed, reg='A', use_cw=None, use_w2v=True,
             'signature': signature,
             'max_len': config.MAX_LEN, 'best_epoch': best_epoch,
             'dev_macro_f1': round(float(d_macro), 4),
+            'dev_fact_f1': round(float(d_fact_f1), 4),
             'test_acc': round(float(t_acc), 4),
             'test_precision': round(float(t_p), 4),
             'test_recall': round(float(t_r), 4),
             'test_f1': round(float(t_f1), 4),
+            'test_fact_f1': round(float(t_fact_f1), 4),
             'test_macro_f1': round(float(t_macro), 4),
         }
         result_path = os.path.join(config.RESULTS_DIR, f'result_{tag}.json')

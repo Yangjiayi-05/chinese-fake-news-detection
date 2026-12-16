@@ -35,7 +35,9 @@ def load():
             split=sig.get('split', config.SPLIT_MODE),
             best_epoch=d.get('best_epoch'),
             dev=d['dev_macro_f1'], test=d['test_macro_f1'],
-            binary=d['test_f1'], acc=d['test_acc'],
+            precision=d['test_precision'], recall=d['test_recall'],
+            rumor_f1=d['test_f1'], fact_f1=d['test_fact_f1'],
+            acc=d['test_acc'],
         ))
     return pd.DataFrame(rows)
 
@@ -54,7 +56,11 @@ def main():
                  .agg(n=('test', 'size'),
                       dev_mean=('dev', 'mean'), dev_std=('dev', 'std'),
                       test_mean=('test', 'mean'), test_std=('test', 'std'),
-                      binary_mean=('binary', 'mean'), acc_mean=('acc', 'mean'))
+                      precision_mean=('precision', 'mean'),
+                      recall_mean=('recall', 'mean'),
+                      rumor_f1_mean=('rumor_f1', 'mean'),
+                      fact_f1_mean=('fact_f1', 'mean'),
+                      acc_mean=('acc', 'mean'))
                  .reset_index()
                  .sort_values('test_mean', ascending=False))
     out = os.path.join(config.RESULTS_DIR, 'summary_all.csv')
